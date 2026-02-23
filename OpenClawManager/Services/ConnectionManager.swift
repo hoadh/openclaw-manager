@@ -24,22 +24,19 @@ final class ConnectionManager {
             // Pre-load keychain values BEFORE connecting WebSocket.
             // macOS may show security prompts for unsigned binaries which block
             // for seconds — doing this before the nonce timer starts.
-            print("[Connect] 1/7 Pre-loading credentials...")
+            // Pre-load keychain values BEFORE connecting WebSocket.
+            // macOS may show security prompts for unsigned binaries which block
+            // for seconds — doing this before the nonce timer starts.
             let authToken = keychain.loadAuthToken(forHostID: host.id)
             let deviceToken = keychain.loadDeviceToken(forHostID: host.id)
-            // Force device key initialization (triggers keychain access)
             _ = DeviceKeyManager.deviceId
             _ = DeviceKeyManager.publicKeyBase64URL
-            print("[Connect] 2/7 Credentials ready. Establishing transport...")
 
             let url = try await establishTransport(for: host)
-            print("[Connect] 3/7 Transport ready: \(url). Connecting WebSocket...")
             try await webSocket.connect(to: url)
-            print("[Connect] 4/7 WebSocket connected. Starting handshake...")
 
             // Perform OpenClaw handshake (before RPC listener starts)
             try await performHandshake(host: host, authToken: authToken, deviceToken: deviceToken)
-            print("[Connect] 5/7 Handshake complete. Setting up RPC...")
 
             // Setup RPC client after handshake
             let rpc = RPCClient(webSocket: webSocket)
@@ -53,12 +50,9 @@ final class ConnectionManager {
                 }
             }
 
-            print("[Connect] 6/7 RPC ready.")
-            print("[Connect] 7/7 Connected successfully!")
             connectionState = .connected
 
         } catch {
-            print("[Connect] FAILED: \(error)")
             connectionState = .error(error.localizedDescription)
             throw error
         }
@@ -125,8 +119,6 @@ final class ConnectionManager {
         let requestId = UUID().uuidString
         let signedAt = Int(Date().timeIntervalSince1970 * 1000)
 
-        print("[Handshake] nonce: \(nonce.prefix(8))..., authToken present: \(authToken != nil), deviceToken present: \(deviceToken != nil)")
-
         let signature = try DeviceKeyManager.signConnect(
             nonce: nonce,
             clientId: Self.clientId,
@@ -169,7 +161,6 @@ final class ConnectionManager {
 
         // 3. Wait for response (type: "res" with hello-ok payload)
         let response = try await webSocket.waitForResponse(id: requestId)
-        print("[Handshake] response ok: \(response.ok), error: \(response.error ?? "nil")")
 
         guard response.ok else {
             // Extract error details from response

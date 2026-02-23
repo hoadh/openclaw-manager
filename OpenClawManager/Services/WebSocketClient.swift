@@ -76,10 +76,8 @@ final class WebSocketClient {
     /// Send an encodable message as a text frame
     func send(_ message: any Encodable) async throws {
         let string = try WSMessageParser.encode(message)
-        print("[WebSocket] Sending: \(string)")
         let frame = encodeFrame(opcode: .text, payload: Data(string.utf8))
         try await sendRaw(frame)
-        print("[WebSocket] Send complete")
     }
 
     /// Wait for a specific event (one-shot). Used by handshake challenge.
@@ -189,7 +187,6 @@ final class WebSocketClient {
                     throw WSError.connectionFailed("Invalid upgrade response encoding")
                 }
 
-                print("[WebSocket] Upgrade response: \(response.prefix(200))")
 
                 guard response.contains("101") else {
                     throw WSError.connectionFailed("WebSocket upgrade rejected: \(response.prefix(100))")
@@ -335,18 +332,15 @@ final class WebSocketClient {
             do {
                 // Process any data already buffered from HTTP upgrade
                 if !self.buffer.isEmpty {
-                    print("[WebSocket] Processing \(self.buffer.count) bytes buffered from upgrade")
                     self.processBuffer()
                 }
                 while !Task.isCancelled {
                     let data = try await self.receiveRaw()
-                    print("[WebSocket] Received \(data.count) bytes")
                     self.buffer.append(data)
                     self.processBuffer()
                 }
             } catch {
                 if !Task.isCancelled {
-                    print("[WebSocket] Receive loop error: \(error)")
                     self.state = .error(error.localizedDescription)
                 }
             }
@@ -363,14 +357,12 @@ final class WebSocketClient {
     private func handleFrame(opcode: UInt8, payload: Data) {
         switch opcode {
         case 1, 2: // text or binary
-            let text = String(data: payload, encoding: .utf8)
-            print("[WebSocket] Frame opcode=\(opcode) text=\(text?.prefix(200) ?? "<non-utf8>")")
-            guard let text, let parsed = WSMessageParser.parse(text) else { return }
+            guard let text = String(data: payload, encoding: .utf8),
+                  let parsed = WSMessageParser.parse(text) else { return }
             for handler in messageHandlers {
                 handler(parsed)
             }
         case 9: // ping → reply pong
-            print("[WebSocket] Ping received")
             Task {
                 let pong = encodeFrame(opcode: .pong, payload: payload)
                 try? await sendRaw(pong)
@@ -384,10 +376,8 @@ final class WebSocketClient {
                     reason = String(data: payload[2...], encoding: .utf8) ?? "<non-utf8>"
                 }
             }
-            print("[WebSocket] Close frame: code=\(code) reason=\(reason)")
             disconnect()
         default:
-            print("[WebSocket] Unknown frame opcode=\(opcode)")
             break
         }
     }

@@ -7,15 +7,11 @@ struct KeychainService {
     // MARK: - Auth Token
 
     func saveAuthToken(_ token: String, forHostID hostID: UUID) throws {
-        print("[Keychain] Saving auth token for host \(hostID.uuidString.prefix(8))...")
         try save(value: token, account: "\(hostID.uuidString)-authToken")
-        print("[Keychain] Auth token saved successfully")
     }
 
     func loadAuthToken(forHostID hostID: UUID) -> String? {
-        let result = try? load(account: "\(hostID.uuidString)-authToken")
-        print("[Keychain] Load auth token for host \(hostID.uuidString.prefix(8))...: \(result != nil ? "found" : "NOT FOUND")")
-        return result
+        try? load(account: "\(hostID.uuidString)-authToken")
     }
 
     func deleteAuthToken(forHostID hostID: UUID) {
