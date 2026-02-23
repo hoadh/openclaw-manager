@@ -13,6 +13,7 @@ struct AddHostSheet: View {
     @State private var sshUser = ""
     @State private var sshPort = String(AppConstants.defaultSSHPort)
     @State private var sshKeyPath = "~/.ssh/id_ed25519"
+    @State private var useTLS = false
     @State private var authToken = ""
 
     var isEditing: Bool { editingHost != nil }
@@ -42,6 +43,10 @@ struct AddHostSheet: View {
                     .labelsHidden()
 
                     TextField("OpenClaw Port", text: $port, prompt: Text("\(AppConstants.defaultPort)"))
+
+                    if connectionMethod != .sshTunnel {
+                        Toggle("Use TLS (wss://)", isOn: $useTLS)
+                    }
 
                     if connectionMethod == .sshTunnel {
                         TextField("SSH Username", text: $sshUser, prompt: Text("root"))
@@ -86,6 +91,7 @@ struct AddHostSheet: View {
         hostname = host.hostname
         port = String(host.port)
         connectionMethod = host.connectionMethod
+        useTLS = host.useTLS
         sshUser = host.sshUser ?? ""
         sshPort = String(host.sshPort ?? AppConstants.defaultSSHPort)
         sshKeyPath = host.sshKeyPath ?? ""
@@ -102,13 +108,18 @@ struct AddHostSheet: View {
             hostname: hostname,
             port: portInt,
             connectionMethod: connectionMethod,
+            useTLS: connectionMethod == .sshTunnel ? false : useTLS,
             sshUser: connectionMethod == .sshTunnel ? sshUser : nil,
             sshPort: connectionMethod == .sshTunnel ? sshPortInt : nil,
             sshKeyPath: connectionMethod == .sshTunnel ? sshKeyPath : nil
         )
 
         if !authToken.isEmpty {
-            try? KeychainService().saveAuthToken(authToken, forHostID: host.id)
+            do {
+                try KeychainService().saveAuthToken(authToken, forHostID: host.id)
+            } catch {
+                print("[Keychain] Failed to save auth token: \(error)")
+            }
         }
 
         if isEditing {

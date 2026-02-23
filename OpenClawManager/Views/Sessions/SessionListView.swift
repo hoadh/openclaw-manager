@@ -77,16 +77,32 @@ struct SessionListView: View {
         .task { await loadSessions() }
     }
 
+    @State private var loadError: String?
+
     private func loadSessions() async {
         guard appViewModel.connectionState(for: host.id).isConnected else { return }
         let manager = appViewModel.connectionManager(for: host.id)
         guard let rpc = manager.rpcClient else { return }
         do {
             let result = try await rpc.call(method: "sessions.list")
-            // Parse sessions from result - placeholder for now
-            _ = result
+            if let arr = result?.objectValue?["sessions"]?.arrayValue ?? result?.arrayValue {
+                sessions = arr.compactMap { item -> Session? in
+                    guard let obj = item.objectValue,
+                          let id = obj["id"]?.stringValue else { return nil }
+                    return Session(
+                        id: id,
+                        channelName: obj["channel"]?.stringValue ?? obj["channelName"]?.stringValue ?? "—",
+                        userName: obj["user"]?.stringValue ?? obj["userName"]?.stringValue ?? "—",
+                        agentName: obj["agent"]?.stringValue ?? obj["agentName"]?.stringValue,
+                        status: obj["status"]?.stringValue == "active" ? .active : .ended,
+                        lastMessage: obj["lastMessage"]?.stringValue,
+                        startedAt: Date(),
+                        updatedAt: Date()
+                    )
+                }
+            }
         } catch {
-            // Handle error silently for now
+            loadError = error.localizedDescription
         }
     }
 }

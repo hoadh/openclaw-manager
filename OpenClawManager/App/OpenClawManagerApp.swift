@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct OpenClawManagerApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var appViewModel = AppViewModel()
 
     var body: some Scene {
@@ -10,6 +11,14 @@ struct OpenClawManagerApp: App {
                 .environment(appViewModel)
         }
         .defaultSize(width: 1100, height: 750)
+    }
+}
+
+/// Ensures the app activates as a foreground GUI application (required for SPM executables)
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
     }
 }
 

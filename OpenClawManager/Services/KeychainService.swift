@@ -7,11 +7,15 @@ struct KeychainService {
     // MARK: - Auth Token
 
     func saveAuthToken(_ token: String, forHostID hostID: UUID) throws {
+        print("[Keychain] Saving auth token for host \(hostID.uuidString.prefix(8))...")
         try save(value: token, account: "\(hostID.uuidString)-authToken")
+        print("[Keychain] Auth token saved successfully")
     }
 
     func loadAuthToken(forHostID hostID: UUID) -> String? {
-        try? load(account: "\(hostID.uuidString)-authToken")
+        let result = try? load(account: "\(hostID.uuidString)-authToken")
+        print("[Keychain] Load auth token for host \(hostID.uuidString.prefix(8))...: \(result != nil ? "found" : "NOT FOUND")")
+        return result
     }
 
     func deleteAuthToken(forHostID hostID: UUID) {
@@ -41,19 +45,15 @@ struct KeychainService {
         guard let data = value.data(using: .utf8) else { return }
 
         // Delete existing item first
-        let deleteQuery: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-        SecItemDelete(deleteQuery as CFDictionary)
+        try? delete(account: account)
 
+        // Use legacy macOS keychain (works without code signing/entitlements)
         let addQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
+            kSecUseDataProtectionKeychain as String: false,
         ]
 
         let status = SecItemAdd(addQuery as CFDictionary, nil)
@@ -69,6 +69,7 @@ struct KeychainService {
             kSecAttrAccount as String: account,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecUseDataProtectionKeychain as String: false,
         ]
 
         var result: AnyObject?
@@ -87,6 +88,7 @@ struct KeychainService {
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
+            kSecUseDataProtectionKeychain as String: false,
         ]
 
         let status = SecItemDelete(query as CFDictionary)

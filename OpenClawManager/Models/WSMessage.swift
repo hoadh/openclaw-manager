@@ -2,23 +2,6 @@ import Foundation
 
 // MARK: - Outgoing Messages
 
-struct WSConnectMessage: Encodable {
-    let type = "connect"
-    let params: ConnectParams
-
-    struct ConnectParams: Encodable {
-        let auth: AuthInfo
-        let device: DeviceInfo
-        let role: String
-        let scopes: [String]
-    }
-
-    struct AuthInfo: Encodable {
-        var token: String?
-        var deviceToken: String?
-    }
-}
-
 struct WSRequestMessage: Encodable {
     let type = "req"
     let id: String
@@ -38,7 +21,9 @@ struct WSResponse {
     let id: String
     let ok: Bool
     let payload: JSONValue?
+    /// Error can be a string or an object with code/message
     let error: String?
+    let errorCode: String?
 }
 
 struct WSEvent {
@@ -188,8 +173,20 @@ enum WSMessageParser {
             guard let id = json["id"] as? String else { return nil }
             let ok = json["ok"] as? Bool ?? false
             let payload = json["payload"].map { JSONValue.from($0) }
-            let error = json["error"] as? String
-            return .response(WSResponse(id: id, ok: ok, payload: payload, error: error))
+            // Error can be a string or an object with code/message
+            let error: String?
+            let errorCode: String?
+            if let errStr = json["error"] as? String {
+                error = errStr
+                errorCode = nil
+            } else if let errObj = json["error"] as? [String: Any] {
+                error = errObj["message"] as? String
+                errorCode = errObj["code"] as? String
+            } else {
+                error = nil
+                errorCode = nil
+            }
+            return .response(WSResponse(id: id, ok: ok, payload: payload, error: error, errorCode: errorCode))
 
         case "event":
             guard let event = json["event"] as? String else { return nil }

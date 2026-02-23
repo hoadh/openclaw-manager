@@ -7,7 +7,8 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "OpenClawManager",
-            path: "OpenClawManager"
+            path: "OpenClawManager",
+            exclude: ["Info.plist"]
         ),
         .testTarget(
             name: "OpenClawManagerTests",

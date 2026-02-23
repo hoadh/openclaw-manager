@@ -68,6 +68,11 @@ struct DashboardView: View {
                     .fontWeight(.semibold)
             }
             Spacer()
+            if let host = status?.host {
+                Text(host)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
             if let version = status?.version {
                 StatusBadge(status: "v\(version)", color: .blue)
             }
@@ -80,11 +85,26 @@ struct DashboardView: View {
 
     @ViewBuilder
     private var metricsGrid: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 12) {
-            MetricCard(title: "Active Sessions", value: "—", icon: "person.2")
-            MetricCard(title: "Messages Today", value: "—", icon: "message")
-            MetricCard(title: "Uptime", value: manager.gatewayStatus?.uptimeFormatted ?? "—", icon: "clock")
-            MetricCard(title: "Active Channels", value: "—", icon: "antenna.radiowaves.left.and.right")
+        let channels = manager.channels
+        let activeCount = channels.filter(\.running).count
+        let totalCount = channels.count
+
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 12) {
+            MetricCard(
+                title: "Channels",
+                value: "\(activeCount)/\(totalCount)",
+                icon: "antenna.radiowaves.left.and.right"
+            )
+            MetricCard(
+                title: "Health",
+                value: manager.gatewayStatus?.healthOk == true ? "OK" : "—",
+                icon: "heart.fill"
+            )
+            MetricCard(
+                title: "Server",
+                value: manager.gatewayStatus?.version ?? "—",
+                icon: "server.rack"
+            )
         }
     }
 
@@ -96,14 +116,35 @@ struct DashboardView: View {
                 .textCase(.uppercase)
                 .foregroundStyle(.secondary)
 
-            if appViewModel.connectionState(for: host.id).isConnected {
-                Text("Connected — channel data will appear here")
-                    .foregroundStyle(.secondary)
-                    .font(.callout)
+            if manager.channels.isEmpty {
+                if appViewModel.connectionState(for: host.id).isConnected {
+                    Text("Waiting for health data...")
+                        .foregroundStyle(.secondary)
+                        .font(.callout)
+                } else {
+                    Text("Connect to view channel data")
+                        .foregroundStyle(.secondary)
+                        .font(.callout)
+                }
             } else {
-                Text("Connect to view channel data")
-                    .foregroundStyle(.secondary)
-                    .font(.callout)
+                ForEach(manager.channels) { channel in
+                    HStack {
+                        Image(systemName: channel.running ? "circle.fill" : "circle")
+                            .font(.caption)
+                            .foregroundStyle(channel.running ? .green : .gray)
+                        Text(channel.name)
+                            .fontWeight(.medium)
+                        Spacer()
+                        StatusBadge(
+                            status: channel.statusText,
+                            color: channel.running ? .green : .gray
+                        )
+                    }
+                    .padding(12)
+                    .background(.background)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .shadow(color: .black.opacity(0.05), radius: 2, y: 1)
+                }
             }
         }
     }

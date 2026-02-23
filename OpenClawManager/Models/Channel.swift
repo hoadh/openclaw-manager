@@ -1,17 +1,20 @@
 import Foundation
 
-struct Channel: Identifiable, Codable, Equatable {
+struct Channel: Identifiable, Equatable {
     let id: String
     var name: String
-    var provider: String
-    var status: ChannelStatus
-    var sessionCount: Int
-    var messagesPerHour: Int
+    var enabled: Bool
+    var running: Bool
+    var configured: Bool
 
-    enum ChannelStatus: String, Codable, Equatable {
-        case active
-        case error
-        case starting
-        case stopped
+    var statusText: String {
+        if !configured { return "Not Configured" }
+        if !enabled { return "Disabled" }
+        return running ? "Running" : "Stopped"
+    }
+
+    var statusColor: String {
+        if !configured || !enabled { return "gray" }
+        return running ? "green" : "red"
     }
 }

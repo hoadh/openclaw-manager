@@ -6,6 +6,7 @@ struct Host: Identifiable, Codable, Hashable {
     var hostname: String
     var port: Int
     var connectionMethod: ConnectionMethod
+    var useTLS: Bool
     var sshUser: String?
     var sshPort: Int?
     var sshKeyPath: String?
@@ -17,6 +18,7 @@ struct Host: Identifiable, Codable, Hashable {
         hostname: String,
         port: Int = AppConstants.defaultPort,
         connectionMethod: ConnectionMethod = .sshTunnel,
+        useTLS: Bool = false,
         sshUser: String? = nil,
         sshPort: Int? = AppConstants.defaultSSHPort,
         sshKeyPath: String? = nil
@@ -26,6 +28,7 @@ struct Host: Identifiable, Codable, Hashable {
         self.hostname = hostname
         self.port = port
         self.connectionMethod = connectionMethod
+        self.useTLS = useTLS
         self.sshUser = sshUser
         self.sshPort = sshPort
         self.sshKeyPath = sshKeyPath

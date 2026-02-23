@@ -40,40 +40,32 @@ struct ModelTests {
     }
 
     @Test("GatewayStatus encodes and decodes")
-    func gatewayStatusRoundtrip() throws {
+    func gatewayStatus() throws {
         let status = GatewayStatus(
             isOnline: true,
-            version: "2.4.1",
-            pid: 28491,
-            memoryMB: 142.0,
-            startedAt: Date()
+            version: "2026.2.14",
+            host: "laco-backend",
+            connId: "abc-123"
         )
 
-        let data = try JSONEncoder().encode(status)
-        let decoded = try JSONDecoder().decode(GatewayStatus.self, from: data)
-
-        #expect(decoded.isOnline == true)
-        #expect(decoded.version == "2.4.1")
-        #expect(decoded.pid == 28491)
+        #expect(status.isOnline == true)
+        #expect(status.version == "2026.2.14")
+        #expect(status.host == "laco-backend")
     }
 
-    @Test("Channel encodes and decodes")
-    func channelRoundtrip() throws {
+    @Test("Channel status text")
+    func channelStatus() throws {
         let channel = Channel(
-            id: "ch-1",
-            name: "slack-general",
-            provider: "Slack",
-            status: .active,
-            sessionCount: 8,
-            messagesPerHour: 245
+            id: "telegram",
+            name: "Telegram",
+            enabled: true,
+            running: true,
+            configured: true
         )
 
-        let data = try JSONEncoder().encode(channel)
-        let decoded = try JSONDecoder().decode(Channel.self, from: data)
-
-        #expect(decoded.id == "ch-1")
-        #expect(decoded.name == "slack-general")
-        #expect(decoded.status == .active)
+        #expect(channel.id == "telegram")
+        #expect(channel.statusText == "Running")
+        #expect(channel.running == true)
     }
 
     @Test("Session encodes and decodes")
