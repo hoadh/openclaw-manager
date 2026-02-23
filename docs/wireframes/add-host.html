@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenClaw Manager - Add Host</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .bg-window {
+      filter: brightness(0.97);
+      pointer-events: none;
+    }
+
+    .connection-method-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .method-option {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.1s;
+      font-size: 12px;
+    }
+    .method-option:hover { border-color: var(--accent); }
+    .method-option.selected {
+      border-color: var(--accent);
+      background: rgba(0,122,255,0.06);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .method-option .method-icon {
+      font-size: 20px;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .test-result {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      margin-top: 12px;
+    }
+    .test-result.success { background: rgba(52,199,89,0.08); color: #248A3D; border: 1px solid rgba(52,199,89,0.2); }
+    .test-result.error { background: rgba(255,59,48,0.08); color: #D70015; border: 1px solid rgba(255,59,48,0.2); }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 16px 0;
+    }
+
+    .ssh-fields { margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <!-- Background: Main Window (dimmed) -->
+  <div class="window bg-window">
+    <div class="titlebar">
+      <div class="traffic-lights">
+        <div class="traffic-light close"></div>
+        <div class="traffic-light minimize"></div>
+        <div class="traffic-light maximize"></div>
+      </div>
+      <div class="titlebar-text">OpenClaw Manager</div>
+    </div>
+    <div class="main">
+      <div class="sidebar">
+        <div class="sidebar-section-label">Hosts</div>
+        <div class="host-list">
+          <div class="host-item selected">
+            <div class="status-dot online"></div>
+            <div class="host-info">
+              <div class="host-name">Production VPS</div>
+              <div class="host-subtitle">165.22.15.42 via SSH</div>
+            </div>
+          </div>
+          <div class="host-item">
+            <div class="status-dot online"></div>
+            <div class="host-info">
+              <div class="host-name">Staging Server</div>
+              <div class="host-subtitle">staging.example.com</div>
+            </div>
+          </div>
+        </div>
+        <button class="add-host-btn">+ Add Host</button>
+        <div class="section-picker">
+          <div class="sidebar-section-label">Sections</div>
+          <div class="section-item active"><span class="section-icon">&#9673;</span><span>Dashboard</span></div>
+          <div class="section-item"><span class="section-icon">&#9881;</span><span>Configuration</span></div>
+          <div class="section-item"><span class="section-icon">&#9993;</span><span>Sessions</span></div>
+        </div>
+      </div>
+      <div class="detail" style="display: flex; align-items: center; justify-content: center; color: var(--text-secondary);">
+        <!-- Dimmed background content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD HOST ==================== -->
+  <!-- Annotation: SwiftUI .sheet() modifier on NavigationSplitView. Presented modally. -->
+  <div class="modal-overlay">
+    <div class="modal-sheet">
+      <div class="modal-header">Add New Host</div>
+
+      <div class="modal-body">
+        <!-- Basic Info -->
+        <div class="form-group">
+          <div class="form-label">Display Name</div>
+          <input class="form-input" type="text" placeholder="e.g., Production VPS">
+        </div>
+
+        <div class="form-group">
+          <div class="form-label">Hostname / IP Address</div>
+          <input class="form-input" type="text" placeholder="e.g., 165.22.15.42 or server.example.com">
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Connection Method -->
+        <!-- Annotation: SwiftUI Picker with .segmented style or custom radio group -->
+        <div class="form-group">
+          <div class="form-label">Connection Method</div>
+          <div class="connection-method-group">
+            <div class="method-option selected">
+              <span class="method-icon">&#128274;</span>
+              SSH Tunnel
+            </div>
+            <div class="method-option">
+              <span class="method-icon">&#128279;</span>
+              Direct WS
+            </div>
+            <div class="method-option">
+              <span class="method-icon">&#128225;</span>
+              Tailscale
+            </div>
+          </div>
+        </div>
+
+        <!-- Port -->
+        <div class="form-group">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div>
+              <div class="form-label">Port</div>
+              <input class="form-input" type="number" value="8080" placeholder="8080">
+            </div>
+            <div>
+              <div class="form-label">SSH Port <span style="color: var(--text-secondary); font-weight: normal;">(for tunnel)</span></div>
+              <input class="form-input" type="number" value="22" placeholder="22">
+            </div>
+          </div>
+        </div>
+
+        <!-- SSH-specific fields -->
+        <!-- Annotation: Conditionally shown when SSH method selected. SwiftUI: if/switch on connectionMethod -->
+        <div class="ssh-fields">
+          <div class="form-group">
+            <div class="form-label">SSH Username</div>
+            <input class="form-input" type="text" placeholder="root">
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">SSH Key Path</div>
+            <div style="display: flex; gap: 8px;">
+              <input class="form-input" type="text" value="~/.ssh/id_ed25519" style="flex: 1;">
+              <button class="btn" style="white-space: nowrap;">Browse...</button>
+            </div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Uses system SSH agent if no key specified</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Auth Token -->
+        <div class="form-group">
+          <div class="form-label">Auth Token</div>
+          <div style="display: flex; gap: 8px;">
+            <input class="form-input" type="password" placeholder="Gateway authentication token" style="flex: 1;">
+            <button class="btn" style="font-size: 12px;">Show</button>
+          </div>
+          <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Stored securely in macOS Keychain</div>
+        </div>
+
+        <!-- Test Connection -->
+        <!-- Annotation: SwiftUI Button + ProgressView. Async test via ConnectionManager. -->
+        <div style="text-align: left;">
+          <button class="btn" id="testBtn" onclick="simulateTest()">&#9889; Test Connection</button>
+        </div>
+
+        <!-- Test result (success state) -->
+        <div class="test-result success" id="testSuccess" style="display: none;">
+          <span>&#10003;</span>
+          <div>
+            <div style="font-weight: 600;">Connection successful</div>
+            <div style="font-size: 11px; opacity: 0.8;">Latency: 24ms &middot; OpenClaw v2.4.1</div>
+          </div>
+        </div>
+
+        <!-- Test result (error state) -->
+        <div class="test-result error" id="testError" style="display: none;">
+          <span>&#10007;</span>
+          <div>
+            <div style="font-weight: 600;">Connection failed</div>
+            <div style="font-size: 11px; opacity: 0.8;">SSH: Permission denied (publickey)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Annotation: SwiftUI HStack with Cancel + Save buttons. Cancel dismisses sheet, Save validates + persists. -->
+      <div class="modal-footer">
+        <button class="btn">Cancel</button>
+        <button class="btn btn-primary">Save Host</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wireframe-meta">Wireframe: Add/Edit Host Sheet</div>
+
+  <script>
+    let testState = 0;
+    function simulateTest() {
+      const btn = document.getElementById('testBtn');
+      const success = document.getElementById('testSuccess');
+      const error = document.getElementById('testError');
+      success.style.display = 'none';
+      error.style.display = 'none';
+      btn.textContent = 'Testing...';
+      btn.disabled = true;
+      setTimeout(() => {
+        btn.textContent = '\u26A1 Test Connection';
+        btn.disabled = false;
+        if (testState === 0) {
+          success.style.display = 'flex';
+          testState = 1;
+        } else {
+          error.style.display = 'flex';
+          testState = 0;
+        }
+      }, 1200);
+    }
+  </script>
+</body>
+</html>

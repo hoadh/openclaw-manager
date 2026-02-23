@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenClaw Manager - Configuration</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .config-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .config-actions { display: flex; gap: 8px; align-items: center; }
+
+    .json-editor {
+      background: #1E1E1E;
+      color: #D4D4D4;
+      border-radius: var(--radius);
+      padding: 16px;
+      font-family: 'SF Mono', 'Menlo', monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-x: auto;
+      white-space: pre;
+      border: 1px solid #333;
+      display: none;
+    }
+    .json-editor.visible { display: block; }
+
+    .form-view { display: block; }
+    .form-view.hidden { display: none; }
+
+    .model-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #F0F0F0;
+    }
+    .model-row:last-child { border-bottom: none; }
+
+    .acl-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 2fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #F0F0F0;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      background: rgba(0,122,255,0.08);
+      color: var(--accent);
+      margin-right: 4px;
+    }
+
+    .inline-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .inline-btn:hover { background: var(--hover-bg); color: var(--red); }
+  </style>
+</head>
+<body>
+  <div class="window">
+    <div class="titlebar">
+      <div class="traffic-lights">
+        <div class="traffic-light close"></div>
+        <div class="traffic-light minimize"></div>
+        <div class="traffic-light maximize"></div>
+      </div>
+      <div class="titlebar-text">OpenClaw Manager</div>
+    </div>
+
+    <div class="main">
+      <!-- ==================== SIDEBAR ==================== -->
+      <div class="sidebar">
+        <div class="sidebar-section-label">Hosts</div>
+        <div class="host-list">
+          <div class="host-item selected">
+            <div class="status-dot online"></div>
+            <div class="host-info">
+              <div class="host-name">Production VPS</div>
+              <div class="host-subtitle">165.22.15.42 via SSH</div>
+            </div>
+          </div>
+          <div class="host-item">
+            <div class="status-dot online"></div>
+            <div class="host-info">
+              <div class="host-name">Staging Server</div>
+              <div class="host-subtitle">staging.example.com via Direct</div>
+            </div>
+          </div>
+          <div class="host-item">
+            <div class="status-dot offline"></div>
+            <div class="host-info">
+              <div class="host-name">Dev Local</div>
+              <div class="host-subtitle">100.64.0.3 via Tailscale</div>
+            </div>
+          </div>
+          <div class="host-item">
+            <div class="status-dot connecting"></div>
+            <div class="host-info">
+              <div class="host-name">Testing Instance</div>
+              <div class="host-subtitle">10.0.1.50 via SSH</div>
+            </div>
+          </div>
+        </div>
+        <button class="add-host-btn">+ Add Host</button>
+        <div class="section-picker">
+          <div class="sidebar-section-label">Sections</div>
+          <div class="section-item">
+            <span class="section-icon">&#9673;</span>
+            <span>Dashboard</span>
+          </div>
+          <div class="section-item active">
+            <span class="section-icon">&#9881;</span>
+            <span>Configuration</span>
+          </div>
+          <div class="section-item">
+            <span class="section-icon">&#9993;</span>
+            <span>Sessions</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== DETAIL: CONFIGURATION ==================== -->
+      <div class="detail">
+        <div class="detail-title">Configuration &mdash; Production VPS</div>
+
+        <!-- Toolbar: Apply Changes + Raw JSON toggle -->
+        <!-- Annotation: SwiftUI toolbar with .toolbar { } modifier -->
+        <div class="config-toolbar">
+          <div style="font-size: 12px; color: var(--text-secondary);">
+            Last synced: 2 minutes ago &middot; <span style="color: var(--yellow);">&#9679;</span> Unsaved changes
+          </div>
+          <div class="config-actions">
+            <label class="toggle-row" style="gap: 8px; font-size: 12px; cursor: pointer;">
+              <span>Raw JSON</span>
+              <div class="toggle" id="jsonToggle" onclick="toggleJSON()"></div>
+            </label>
+            <button class="btn btn-primary">Apply Changes</button>
+          </div>
+        </div>
+
+        <!-- Form View -->
+        <div class="form-view" id="formView">
+
+          <!-- Section: Channels -->
+          <!-- Annotation: SwiftUI DisclosureGroup for expandable sections -->
+          <div class="expandable-header" onclick="this.querySelector('.expand-icon').classList.toggle('open'); this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none';">
+            <span class="expand-icon open">&#9654;</span>
+            <span>Channels</span>
+            <span class="badge badge-gray">4 configured</span>
+          </div>
+          <div class="expandable-content">
+            <div class="form-group">
+              <div class="form-label">slack-general</div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <div>
+                  <div class="form-label">Type</div>
+                  <select class="form-select"><option>Slack</option><option>Discord</option><option>Web</option><option>Telegram</option><option>API</option></select>
+                </div>
+                <div>
+                  <div class="form-label">API Token</div>
+                  <input type="password" class="form-input" value="xoxb-****-****-****">
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <div class="form-label">discord-support</div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <div>
+                  <div class="form-label">Type</div>
+                  <select class="form-select"><option>Discord</option></select>
+                </div>
+                <div>
+                  <div class="form-label">Bot Token</div>
+                  <input type="password" class="form-input" value="****">
+                </div>
+              </div>
+            </div>
+            <button class="btn" style="margin-top: 4px; font-size: 12px;">+ Add Channel</button>
+          </div>
+
+          <!-- Section: Models -->
+          <div class="expandable-header" onclick="this.querySelector('.expand-icon').classList.toggle('open'); this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none';">
+            <span class="expand-icon open">&#9654;</span>
+            <span>Models</span>
+            <span class="badge badge-gray">3 configured</span>
+          </div>
+          <div class="expandable-content">
+            <div class="model-row" style="font-size: 11px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;">
+              <span>Model ID</span>
+              <span>Provider</span>
+              <span>Max Tokens</span>
+              <span></span>
+            </div>
+            <div class="model-row">
+              <span class="mono">claude-3.5-sonnet</span>
+              <span><span class="tag">Anthropic</span></span>
+              <span><input class="form-input" value="4096" style="width: 80px;"></span>
+              <button class="inline-btn">&times;</button>
+            </div>
+            <div class="model-row">
+              <span class="mono">gpt-4o</span>
+              <span><span class="tag">OpenAI</span></span>
+              <span><input class="form-input" value="4096" style="width: 80px;"></span>
+              <button class="inline-btn">&times;</button>
+            </div>
+            <div class="model-row">
+              <span class="mono">gemini-2.0-flash</span>
+              <span><span class="tag">Google</span></span>
+              <span><input class="form-input" value="8192" style="width: 80px;"></span>
+              <button class="inline-btn">&times;</button>
+            </div>
+            <button class="btn" style="margin-top: 8px; font-size: 12px;">+ Add Model</button>
+          </div>
+
+          <!-- Section: Agents -->
+          <div class="expandable-header" onclick="this.querySelector('.expand-icon').classList.toggle('open'); this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none';">
+            <span class="expand-icon">&#9654;</span>
+            <span>Agents</span>
+            <span class="badge badge-gray">2 configured</span>
+          </div>
+          <div class="expandable-content" style="display: none;">
+            <div class="form-group">
+              <div class="form-label">Agent Name</div>
+              <input class="form-input" value="support-agent">
+            </div>
+            <div class="form-group">
+              <div class="form-label">System Prompt</div>
+              <textarea class="form-input" rows="3" style="resize: vertical;">You are a helpful support agent...</textarea>
+            </div>
+            <div class="form-group">
+              <div class="form-label">Assigned Model</div>
+              <select class="form-select"><option>claude-3.5-sonnet</option><option>gpt-4o</option></select>
+            </div>
+          </div>
+
+          <!-- Section: Sessions -->
+          <div class="expandable-header" onclick="this.querySelector('.expand-icon').classList.toggle('open'); this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none';">
+            <span class="expand-icon">&#9654;</span>
+            <span>Session Settings</span>
+          </div>
+          <div class="expandable-content" style="display: none;">
+            <div class="form-group">
+              <div class="form-label">Max Session Duration (minutes)</div>
+              <input class="form-input" type="number" value="60">
+            </div>
+            <div class="form-group">
+              <div class="form-label">Session Timeout (minutes)</div>
+              <input class="form-input" type="number" value="15">
+            </div>
+            <div class="toggle-row">
+              <span style="font-size: 13px;">Enable Session Logging</span>
+              <div class="toggle on"></div>
+            </div>
+          </div>
+
+          <!-- Section: Access Control -->
+          <div class="expandable-header" onclick="this.querySelector('.expand-icon').classList.toggle('open'); this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none';">
+            <span class="expand-icon">&#9654;</span>
+            <span>Access Control</span>
+            <span class="badge badge-gray">3 rules</span>
+          </div>
+          <div class="expandable-content" style="display: none;">
+            <div class="acl-row" style="font-size: 11px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;">
+              <span>Principal</span>
+              <span>Permission</span>
+              <span>Scope</span>
+              <span></span>
+            </div>
+            <div class="acl-row">
+              <span>admin@company.com</span>
+              <span><span class="badge badge-blue">Admin</span></span>
+              <span>All channels</span>
+              <button class="inline-btn">&times;</button>
+            </div>
+            <div class="acl-row">
+              <span>support-team</span>
+              <span><span class="badge badge-green">Read/Write</span></span>
+              <span>slack-general, discord-support</span>
+              <button class="inline-btn">&times;</button>
+            </div>
+            <div class="acl-row">
+              <span>viewer@company.com</span>
+              <span><span class="badge badge-gray">Read Only</span></span>
+              <span>All channels</span>
+              <button class="inline-btn">&times;</button>
+            </div>
+            <button class="btn" style="margin-top: 8px; font-size: 12px;">+ Add Rule</button>
+          </div>
+        </div>
+
+        <!-- Raw JSON View -->
+        <!-- Annotation: SwiftUI TextEditor with monospaced font. Toggle between Form and raw JSON. -->
+        <div class="json-editor" id="jsonView">{
+  "channels": {
+    "slack-general": {
+      "type": "slack",
+      "token": "xoxb-****-****-****",
+      "channel_id": "C01234567"
+    },
+    "discord-support": {
+      "type": "discord",
+      "token": "****",
+      "guild_id": "987654321"
+    }
+  },
+  "models": {
+    "claude-3.5-sonnet": {
+      "provider": "anthropic",
+      "max_tokens": 4096,
+      "api_key_env": "ANTHROPIC_API_KEY"
+    },
+    "gpt-4o": {
+      "provider": "openai",
+      "max_tokens": 4096,
+      "api_key_env": "OPENAI_API_KEY"
+    }
+  },
+  "agents": {
+    "support-agent": {
+      "model": "claude-3.5-sonnet",
+      "system_prompt": "You are a helpful support agent..."
+    }
+  },
+  "sessions": {
+    "max_duration_minutes": 60,
+    "timeout_minutes": 15,
+    "logging_enabled": true
+  }
+}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wireframe-meta">Wireframe: Configuration View</div>
+
+  <script>
+    function toggleJSON() {
+      const toggle = document.getElementById('jsonToggle');
+      const form = document.getElementById('formView');
+      const json = document.getElementById('jsonView');
+      toggle.classList.toggle('on');
+      if (toggle.classList.contains('on')) {
+        form.classList.add('hidden');
+        json.classList.add('visible');
+      } else {
+        form.classList.remove('hidden');
+        json.classList.remove('visible');
+      }
+    }
+  </script>
+</body>
+</html>

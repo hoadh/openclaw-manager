@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenClaw Manager - Dashboard</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .status-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .status-card .status-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .status-card .status-icon.healthy { background: rgba(52,199,89,0.12); color: #34C759; }
+    .status-card .status-info { flex: 1; }
+    .status-card .status-label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.3px; }
+    .status-card .status-value { font-size: 17px; font-weight: 600; }
+
+    .channel-grid {
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+    }
+    .channel-status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    /* Popover positioning for demo */
+    .popover-demo {
+      top: 100px;
+      left: 260px;
+      z-index: 200;
+      display: none;
+    }
+    .host-item.selected:hover .popover-demo-trigger + .popover-demo {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="window">
+    <!-- Titlebar -->
+    <div class="titlebar">
+      <div class="traffic-lights">
+        <div class="traffic-light close"></div>
+        <div class="traffic-light minimize"></div>
+        <div class="traffic-light maximize"></div>
+      </div>
+      <div class="titlebar-text">OpenClaw Manager</div>
+    </div>
+
+    <div class="main">
+      <!-- ==================== SIDEBAR ==================== -->
+      <div class="sidebar">
+        <!-- Host List -->
+        <div class="sidebar-section-label">Hosts</div>
+        <div class="host-list">
+          <!-- Annotation: NavigationSplitView sidebar -->
+          <div class="host-item selected">
+            <div class="status-dot online"></div>
+            <div class="host-info">
+              <div class="host-name">Production VPS</div>
+              <div class="host-subtitle">165.22.15.42 via SSH</div>
+            </div>
+          </div>
+
+          <div class="host-item">
+            <div class="status-dot online"></div>
+            <div class="host-info">
+              <div class="host-name">Staging Server</div>
+              <div class="host-subtitle">staging.example.com via Direct</div>
+            </div>
+          </div>
+
+          <div class="host-item">
+            <div class="status-dot offline"></div>
+            <div class="host-info">
+              <div class="host-name">Dev Local</div>
+              <div class="host-subtitle">100.64.0.3 via Tailscale</div>
+            </div>
+          </div>
+
+          <div class="host-item">
+            <div class="status-dot connecting"></div>
+            <div class="host-info">
+              <div class="host-name">Testing Instance</div>
+              <div class="host-subtitle">10.0.1.50 via SSH</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Host Button -->
+        <button class="add-host-btn">+ Add Host</button>
+
+        <!-- Section Picker -->
+        <!-- Annotation: Section picker acts as a tab bar for detail content -->
+        <div class="section-picker">
+          <div class="sidebar-section-label">Sections</div>
+
+          <div class="section-item active">
+            <span class="section-icon">&#9673;</span><!-- gauge approximation -->
+            <span>Dashboard</span>
+          </div>
+          <div class="section-item">
+            <span class="section-icon">&#9881;</span><!-- gear -->
+            <span>Configuration</span>
+          </div>
+          <div class="section-item">
+            <span class="section-icon">&#9993;</span><!-- message -->
+            <span>Sessions</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== DETAIL: DASHBOARD ==================== -->
+      <div class="detail">
+        <div class="detail-title">Dashboard &mdash; Production VPS</div>
+
+        <!-- Gateway Status Card -->
+        <!-- Annotation: Shows overall gateway health. SwiftUI: GroupBox or custom card view -->
+        <div class="card">
+          <div class="status-card">
+            <div class="status-icon healthy">&#10003;</div>
+            <div class="status-info">
+              <div class="status-label">Gateway Status</div>
+              <div class="status-value" style="color: var(--green);">Healthy</div>
+            </div>
+            <span class="badge badge-green">v2.4.1</span>
+          </div>
+          <div style="display: flex; gap: 24px; font-size: 12px; color: var(--text-secondary);">
+            <span>Started: Feb 23, 2026 08:14 AM</span>
+            <span>PID: 28491</span>
+            <span>Memory: 142 MB</span>
+          </div>
+        </div>
+
+        <!-- Metrics -->
+        <!-- Annotation: Grid of metric cards. SwiftUI: LazyVGrid with adaptive columns -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-value">12</div>
+            <div class="metric-label">Active Sessions</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">1,847</div>
+            <div class="metric-label">Messages Today</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">14d 7h</div>
+            <div class="metric-label">Uptime</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">3</div>
+            <div class="metric-label">Active Channels</div>
+          </div>
+        </div>
+
+        <!-- Channel Status List -->
+        <!-- Annotation: Data list for channels. SwiftUI: List with custom rows -->
+        <div class="card" style="padding: 0;">
+          <div class="card-title" style="padding: 14px 16px 0;">Channels</div>
+          <div class="data-list">
+            <div class="data-list-header channel-grid">
+              <span>Channel</span>
+              <span>Status</span>
+              <span>Sessions</span>
+              <span>Msg/hr</span>
+            </div>
+            <div class="data-list-row channel-grid">
+              <span><span class="channel-status-dot" style="background: var(--green);"></span>slack-general</span>
+              <span><span class="badge badge-green">Active</span></span>
+              <span>8</span>
+              <span>245</span>
+            </div>
+            <div class="data-list-row channel-grid">
+              <span><span class="channel-status-dot" style="background: var(--green);"></span>discord-support</span>
+              <span><span class="badge badge-green">Active</span></span>
+              <span>3</span>
+              <span>89</span>
+            </div>
+            <div class="data-list-row channel-grid">
+              <span><span class="channel-status-dot" style="background: var(--green);"></span>web-chat</span>
+              <span><span class="badge badge-green">Active</span></span>
+              <span>1</span>
+              <span>34</span>
+            </div>
+            <div class="data-list-row channel-grid">
+              <span><span class="channel-status-dot" style="background: var(--red);"></span>telegram-bot</span>
+              <span><span class="badge badge-red">Error</span></span>
+              <span>0</span>
+              <span>0</span>
+            </div>
+            <div class="data-list-row channel-grid" style="border-bottom: none;">
+              <span><span class="channel-status-dot" style="background: var(--yellow);"></span>api-endpoint</span>
+              <span><span class="badge badge-yellow">Starting</span></span>
+              <span>0</span>
+              <span>--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connection Status Popover Demo -->
+        <!-- Annotation: Shown on click/hover of host item. SwiftUI: .popover() modifier -->
+        <div style="margin-top: 24px;">
+          <div class="card-title">Connection Status Popover (shown on host click)</div>
+          <div style="position: relative; display: inline-block; margin-top: 8px;">
+            <div class="popover" style="position: relative; display: block;">
+              <div style="font-weight: 600; margin-bottom: 8px;">Production VPS</div>
+              <div class="popover-row">
+                <span class="popover-row-label">Method</span>
+                <span>SSH Tunnel</span>
+              </div>
+              <div class="popover-row">
+                <span class="popover-row-label">Latency</span>
+                <span>24ms</span>
+              </div>
+              <div class="popover-row">
+                <span class="popover-row-label">Uptime</span>
+                <span>14d 7h 22m</span>
+              </div>
+              <div class="popover-row">
+                <span class="popover-row-label">Status</span>
+                <span class="badge badge-green">Connected</span>
+              </div>
+              <div style="margin-top: 10px; text-align: right;">
+                <button class="btn" style="font-size: 12px; padding: 4px 10px;">&#8635; Reconnect</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="wireframe-meta">Wireframe: Dashboard View</div>
+</body>
+</html>
